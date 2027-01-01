@@ -265,6 +265,9 @@ def ETc(Tmax,Tmin,lat,k_Rs,VI,et_ref,cday,VI_max,VI_min,kc_max,ke_opt,kr_opt,
     return cropET
 
 def sim_cG(para0,ODOYLAI,ET_para,ppara,lpara,cpara,start,wx_data):
+    # Select planting-season weather once: all daily flux and growth
+    # calculations must address the same weather row.
+    wx_data = wx_data[start:]
     DOY = np.array(wx_data[:,0], dtype=np.int64)     # day of year
     RAD = np.array(wx_data[:,1])  # solar radiation
     Tmax = np.array(wx_data[:,2]) # max temperature
@@ -334,7 +337,7 @@ def sim_cG(para0,ODOYLAI,ET_para,ppara,lpara,cpara,start,wx_data):
     ETcrop = np.zeros((nrecords))
 
     for i in range(nrecords-1):
-        dGDD = (Tmax[i+start]+Tmin[i+start])/2. - Tbase # daily GDD
+        dGDD = (Tmax[i]+Tmin[i])/2. - Tbase # daily GDD
         if dGDD < 0: dGDD = 0
         GDD[i+1] = GDD[i] + dGDD
     mGDD = GDD[nrecords-1]     # maximum GDD
@@ -343,7 +346,7 @@ def sim_cG(para0,ODOYLAI,ET_para,ppara,lpara,cpara,start,wx_data):
     LAI[0] = LAI0        # initialize LAI
     for i in range(nrecords-1):
         tRatio = exp(-k*LAI[i])  # transmission ratio of SR in the canopy
-        APAR = beta1*RAD[i+start]*(1.0-tRatio) # absorption of SR based on Beer's law
+        APAR = beta1*RAD[i]*(1.0-tRatio) # absorption of SR based on Beer's law
         dM = RUE * APAR    # biomass conversion based on Monteith's law
         NPP[i] = dM / 2.592  # g CO2/s -> 0.00003 CH2O/s * 86,400 = 2.592 g/day
         #exp_LPF = pa*exp(pb*(GDD[i+1]-eGDD))
@@ -434,7 +437,7 @@ def sim_cG(para0,ODOYLAI,ET_para,ppara,lpara,cpara,start,wx_data):
         ETcrop[i+1] = ETc(Tmax[i+1],Tmin[i+1],lat,k_Rs,NDVI,et_ref,CGP2,
             VI_max,VI_min,kc_max,ke_opt,kr_opt,k_cb,fC_soil,wiltPoint,REW)
 
-        sDOY[i] = DOY[i+start]
+        sDOY[i] = DOY[i]
         AGDM[i+1] = AGDM[i] + dM
 
     sDOY[i+1] = sDOY[i]+1
